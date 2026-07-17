@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imaginify AI — Professional Image Generation Studio</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            950: '#0b071e',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'spin-slow': 'spin 8s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts (Inter) & FontAwesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #030712; /* Fallback */
+            overflow-x: hidden;
+        }
+        
+        /* Premium custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+
+        /* Glassmorphism utility classes */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glass-panel-heavy {
+            background: rgba(10, 15, 30, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-indigo {
+            box-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.25);
+        }
+        .glow-brand {
+            box-shadow: 0 0 30px -5px rgba(124, 58, 237, 0.35);
+        }
+
+        /* Image pan/zoom style */
+        .zoom-img-container {
+            overflow: hidden;
+            cursor: zoom-in;
+        }
+        .zoom-img-container img {
+            transition: transform 0.25s ease;
+        }
+        .zoom-img-container.zoomed img {
+            transform: scale(2);
+            cursor: zoom-out;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col md:flex-row antialiased select-none text-slate-200">
+
+    <!-- Sidebar / Global Navigation -->
+    <aside id="sidebar" class="w-full md:w-64 flex-shrink-0 bg-slate-950 border-b md:border-b-0 md:border-r border-slate-900 flex flex-col justify-between z-30 transition-all duration-300">
+        <div class="flex flex-col h-full">
+            <!-- Brand / Logo Header -->
+            <div class="h-16 flex items-center justify-between px-6 border-b border-slate-900">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 bg-gradient-to-tr from-brand-600 to-indigo-500 rounded-xl flex items-center justify-center glow-brand">
+                        <i class="fa-solid fa-wand-magic-sparkles text-white text-lg"></i>
+                    </div>
+                    <span class="font-extrabold text-xl bg-gradient-to-r from-white via-slate-200 to-brand-500 bg-clip-text text-transparent tracking-wide">Imaginify</span>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Workspace selection stats info bar -->
+            <div class="p-4 mx-3 my-2 bg-slate-900/60 rounded-xl border border-slate-800/50 flex items-center space-x-3">
+                <div class="p-2 bg-brand-500/10 rounded-lg">
+                    <i class="fa-solid fa-database text-brand-500"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Local Storage</p>
+                    <p id="storage-stats" class="text-sm font-semibold text-white truncate">0 Creations</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-3 py-3 space-y-1">
+                <a href="#" onclick="switchTab('studio')" id="tab-studio" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-white bg-brand-600/20 border border-brand-500/20">
+                    <i class="fa-solid fa-compass text-brand-500 text-lg"></i>
+                    <span class="font-medium text-sm">Creative Studio</span>
+                </a>
+                <a href="#" onclick="switchTab('gallery')" id="tab-gallery" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+                    <i class="fa-solid fa-images text-lg"></i>
+                    <span class="font-medium text-sm">Creations Gallery</span>
+                </a>
+                <a href="#" onclick="switchTab('projects')" id="tab-projects" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+                    <i class="fa-solid fa-folder-tree text-lg"></i>
+                    <span class="font-medium text-sm">Project Vault</span>
+                </a>
+                <a href="#" onclick="switchTab('prompt-helper')" id="tab-prompt-helper" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+                    <i class="fa-solid fa-brain text-lg"></i>
+                    <span class="font-medium text-sm">Prompt Architect</span>
+                </a>
+                <a href="#" onclick="switchTab('documentation')" id="tab-documentation" class="nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+                    <i class="fa-solid fa-book-open text-lg"></i>
+                    <span class="font-medium text-sm">User Guide</span>
+                </a>
+            </nav>
+
+            <!-- Bottom Control Panel/API Config -->
+            <div class="p-4 border-t border-slate-900 space-y-3">
+                <!-- Project Context Selector -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Active Project</label>
+                    <select id="active-project-dropdown" onchange="changeActiveProject()" class="w-full bg-slate-900 text-slate-200 border border-slate-800 rounded-lg px-3 py-2 text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                        <option value="default">Default Sandbox</option>
+                    </select>
+                </div>
+
+                <!-- API Key Context Customizer -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gemini Key</label>
+                        <span id="api-key-status" class="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="System provided Key Active"></span>
+                    </div>
+                    <input type="password" id="custom-api-key" placeholder="System Auto-Injected" onchange="saveCustomKey()" class="w-full bg-slate-900 text-slate-200 border border-slate-800 rounded-lg px-3 py-2 text-xs placeholder-slate-600 focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col h-screen min-w-0 overflow-y-auto bg-slate-950">
+        <!-- Top Toolbar -->
+        <header class="h-16 border-b border-slate-900 px-6 flex items-center justify-between shrink-0 glass-panel">
+            <div class="flex items-center space-x-4">
+                <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white p-2">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <h1 id="page-title" class="text-lg font-bold text-white tracking-tight flex items-center space-x-2">
+                    <span>Creative Studio</span>
+                </h1>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <button onclick="openNewProjectModal()" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold text-slate-200 hover:text-white transition flex items-center space-x-2">
+                    <i class="fa-solid fa-folder-plus text-brand-500"></i>
+                    <span>New Project</span>
+                </button>
+                <div class="w-px h-6 bg-slate-800"></div>
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-full bg-brand-600/30 border border-brand-500/20 flex items-center justify-center text-xs font-bold text-brand-400">
+                        AI
+                    </div>
+                    <span class="text-xs font-semibold text-slate-300 hidden sm:inline">Guest Creator</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Page Workspace -->
+        <div id="workspace-container" class="flex-1 p-6">
+
+            <!-- TAB 1: STUDIO (Default) -->
+            <div id="view-studio" class="tab-view flex flex-col xl:flex-row gap-6 h-full">
+                <!-- Left: Studio Parameters Sidebar -->
+                <div class="w-full xl:w-96 flex flex-col space-y-5 flex-shrink-0">
+                    
+                    <!-- Prompt Controls Box -->
+                    <div class="glass-panel rounded-2xl p-5 space-y-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-bold uppercase tracking-wider text-slate-400">AI Model</label>
+                                <span class="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full font-semibold">Ready</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="selectModel('gemini-3.1-flash-image-preview')" id="btn-model-gemini" class="py-2.5 px-3 rounded-xl border font-semibold text-xs text-center transition flex flex-col items-center justify-center space-y-1 bg-brand-600/10 border-brand-500/30 text-white">
+                                    <i class="fa-solid fa-cube text-brand-500 mb-0.5"></i>
+                                    <span>Gemini 3.1 Flash</span>
+                                </button>
+                                <button onclick="selectModel('imagen-4.0-generate-001')" id="btn-model-imagen" class="py-2.5 px-3 rounded-xl border border-slate-800 text-slate-400 font-semibold text-xs text-center transition flex flex-col items-center justify-center space-y-1 hover:border-slate-700 hover:text-slate-200">
+                                    <i class="fa-solid fa-wand-magic text-slate-500 mb-0.5"></i>
+                                    <span>Imagen 4.0</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Prompt input block -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Master Prompt</label>
+                                <button onclick="randomizePrompt()" class="text-xs text-brand-400 hover:text-brand-300 flex items-center space-x-1 transition">
+                                    <i class="fa-solid fa-dice"></i>
+                                    <span>Surprise Me</span>
+                                </button>
+                            </div>
+                            <textarea id="studio-prompt" rows="3" placeholder="Describe the masterpiece you want to create..." class="w-full bg-slate-900/80 text-sm text-slate-100 placeholder-slate-500 border border-slate-800 rounded-xl p-3 focus:ring-1 focus:ring-brand-500 focus:outline-none resize-none transition h-24"></textarea>
+                        </div>
+
+                        <!-- Negative Prompt input block -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Negative Elements (Avoid)</label>
+                            <input type="text" id="studio-negative-prompt" placeholder="ugly, low quality, blurred, worst design..." class="w-full bg-slate-900/80 text-sm text-slate-100 placeholder-slate-600 border border-slate-800 rounded-xl px-3 py-2.5 focus:ring-1 focus:ring-brand-500 focus:outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Aspect Ratio options -->
+                    <div class="glass-panel rounded-2xl p-5 space-y-3.5">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Aspect Ratio</label>
+                        <div class="grid grid-cols-5 gap-2">
+                            <!-- 1:1 -->
+                            <button onclick="selectAspectRatio('1:1')" id="ratio-1-1" class="aspect-btn bg-slate-900 border border-brand-500/40 text-brand-400 py-3 rounded-xl flex flex-col items-center justify-center transition">
+                                <div class="w-4 h-4 border-2 border-current rounded-sm mb-1 opacity-80"></div>
+                                <span class="text-[10px] font-bold">1:1</span>
+                            </button>
+                            <!-- 16:9 -->
+                            <button onclick="selectAspectRatio('16:9')" id="ratio-16-9" class="aspect-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-3 rounded-xl flex flex-col items-center justify-center transition">
+                                <div class="w-6 h-3 border-2 border-current rounded-sm mb-1 opacity-60"></div>
+                                <span class="text-[10px] font-bold">16:9</span>
+                            </button>
+                            <!-- 9:16 -->
+                            <button onclick="selectAspectRatio('9:16')" id="ratio-9-16" class="aspect-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-3 rounded-xl flex flex-col items-center justify-center transition">
+                                <div class="w-3.5 h-6 border-2 border-current rounded-sm mb-1 opacity-60"></div>
+                                <span class="text-[10px] font-bold">9:16</span>
+                            </button>
+                            <!-- 4:3 -->
+                            <button onclick="selectAspectRatio('4:3')" id="ratio-4-3" class="aspect-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-3 rounded-xl flex flex-col items-center justify-center transition">
+                                <div class="w-5 h-4 border-2 border-current rounded-sm mb-1 opacity-60"></div>
+                                <span class="text-[10px] font-bold">4:3</span>
+                            </button>
+                            <!-- 3:2 -->
+                            <button onclick="selectAspectRatio('3:2')" id="ratio-3-2" class="aspect-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-3 rounded-xl flex flex-col items-center justify-center transition">
+                                <div class="w-5.5 h-4 border-2 border-current rounded-sm mb-1 opacity-60"></div>
+                                <span class="text-[10px] font-bold">3:2</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Style Presets Grid -->
+                    <div class="glass-panel rounded-2xl p-5 space-y-3.5">
+                        <div class="flex justify-between items-center">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-400">Style Presets</label>
+                            <span id="active-preset-label" class="text-xs font-semibold text-brand-400">Cinematic</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <!-- None -->
+                            <button onclick="selectPreset('none')" id="preset-none" class="preset-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center">
+                                <span class="text-base mb-1">🎭</span>
+                                <span class="text-[10px] font-semibold">None</span>
+                            </button>
+                            <!-- Photorealistic -->
+                            <button onclick="selectPreset('cinematic')" id="preset-cinematic" class="preset-btn bg-slate-900 border border-brand-500/40 text-brand-400 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center">
+                                <span class="text-base mb-1">📸</span>
+                                <span class="text-[10px] font-semibold">Cinematic</span>
+                            </button>
+                            <!-- Digital Art -->
+                            <button onclick="selectPreset('digital-art')" id="preset-digital-art" class="preset-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center">
+                                <span class="text-base mb-1">🎨</span>
+                                <span class="text-[10px] font-semibold">Digital Art</span>
+                            </button>
+                            <!-- Anime -->
+                            <button onclick="selectPreset('anime')" id="preset-anime" class="preset-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center">
+                                <span class="text-base mb-1">🌸</span>
+                                <span class="text-[10px] font-semibold">Anime</span>
+                            </button>
+                            <!-- Oil Painting -->
+                            <button onclick="selectPreset('oil-paint')" id="preset-oil-paint" class="preset-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center">
+                                <span class="text-base mb-1">🖌️</span>
+                                <span class="text-[10px] font-semibold">Oil Paint</span>
+                            </button>
+                            <!-- SciFi / Cyberpunk -->
+                            <button onclick="selectPreset('cyberpunk')" id="preset-cyberpunk" class="preset-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center">
+                                <span class="text-base mb-1">⚡</span>
+                                <span class="text-[10px] font-semibold">Cyberpunk</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Parameters Accordion -->
+                    <div class="glass-panel rounded-2xl p-5 space-y-4">
+                        <button onclick="toggleAdvancedOptions()" class="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 focus:outline-none">
+                            <span>Advanced Settings</span>
+                            <i id="adv-arrow" class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200"></i>
+                        </button>
+                        
+                        <div id="advanced-options-block" class="hidden space-y-4 pt-1 border-t border-slate-900">
+                            <!-- Custom Seed -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label class="text-xs font-semibold text-slate-400">Generation Seed</label>
+                                    <span class="text-[10px] text-slate-500">Zero = Random</span>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <input type="number" id="param-seed" value="0" min="0" max="2147483647" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500">
+                                    <button onclick="randomizeSeed()" class="p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold hover:text-white transition" title="Randomize seed">
+                                        <i class="fa-solid fa-arrows-rotate"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Quality selector -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="text-xs font-semibold text-slate-400">Diffusion Strength</label>
+                                    <span id="param-guidance-val" class="text-xs text-brand-400 font-semibold">Premium Style Match</span>
+                                </div>
+                                <select id="param-quality" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                                    <option value="standard">Standard Diffusion Quality</option>
+                                    <option value="high" selected>High Detail Diffusion</option>
+                                    <option value="ultra">Ultra Realistic Denoise</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAIN TRIGGER BUTTON -->
+                    <button onclick="triggerGeneration()" class="w-full py-4 bg-gradient-to-r from-brand-600 via-indigo-600 to-indigo-700 hover:from-brand-500 hover:to-indigo-600 text-white rounded-2xl font-bold tracking-wide shadow-lg hover:shadow-indigo-500/20 active:scale-[0.98] transition flex items-center justify-center space-x-2 text-sm glow-brand">
+                        <i class="fa-solid fa-play"></i>
+                        <span>LAUNCH ENGINE</span>
+                    </button>
+                </div>
+
+                <!-- Right: Studio Preview Panel & Live Output Viewport -->
+                <div class="flex-1 flex flex-col space-y-6">
+                    <div class="flex-1 glass-panel rounded-3xl p-6 min-h-[450px] flex flex-col items-center justify-center relative overflow-hidden">
+                        
+                        <!-- Empty State Frame -->
+                        <div id="viewport-empty" class="text-center max-w-sm space-y-4">
+                            <div class="w-20 h-20 bg-slate-900/60 border border-slate-800/80 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+                                <i class="fa-regular fa-image text-slate-500 text-3xl"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-300">Create Something Magical</h3>
+                            <p class="text-xs text-slate-500 leading-relaxed">Fill in your prompt, customize style presets or aspect ratios, and hit the launch engine button above to initiate diffusion.</p>
+                            <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                                <button onclick="quickFillPrompt('Sci-fi astronaut on retro cyberpunk neon motorbike, 8k cinematic lighting, cosmic sky background')" class="text-[10px] bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white px-2.5 py-1 rounded-full border border-slate-800/80 transition">✨ Neo Astronaut</button>
+                                <button onclick="quickFillPrompt('Mystic floating castle in the sky with cascading waterfalls, warm sunset ray, pastel oil painting style')" class="text-[10px] bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white px-2.5 py-1 rounded-full border border-slate-800/80 transition">🏰 Sky Castle</button>
+                            </div>
+                        </div>
+
+                        <!-- Generating / Loading State Panel -->
+                        <div id="viewport-loading" class="hidden text-center space-y-6 relative z-10">
+                            <!-- Premium Radial Animated Progress Circle -->
+                            <div class="relative w-36 h-36 mx-auto flex items-center justify-center">
+                                <svg class="w-full h-full transform -rotate-90">
+                                    <circle cx="72" cy="72" r="64" stroke="currentColor" stroke-width="4" fill="transparent" class="text-slate-900"></circle>
+                                    <circle id="progress-circle-fill" cx="72" cy="72" r="64" stroke="currentColor" stroke-width="6" fill="transparent" class="text-brand-500 transition-all duration-300" stroke-dasharray="402" stroke-dashoffset="402"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center space-y-0.5">
+                                    <span id="progress-percentage" class="text-2xl font-extrabold text-white">0%</span>
+                                    <span class="text-[9px] text-brand-400 font-bold tracking-widest uppercase">DIFFUSION</span>
+                                </div>
+                                <div class="absolute inset-0 w-full h-full rounded-full border-2 border-brand-500/20 animate-pulse-slow"></div>
+                            </div>
+                            
+                            <div class="max-w-md mx-auto space-y-2">
+                                <p id="progress-status" class="text-sm font-semibold text-white tracking-tight">Initializing hyper-parameters...</p>
+                                <div class="flex justify-center space-x-1.5 text-xs text-slate-500">
+                                    <span class="inline-block px-2 py-0.5 bg-slate-900 border border-slate-800 rounded">Latent Space Denoising</span>
+                                    <span id="active-model-badge" class="inline-block px-2 py-0.5 bg-slate-900 border border-slate-800 rounded">Gemini</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Completed Output Frame -->
+                        <div id="viewport-output" class="hidden w-full h-full flex flex-col relative">
+                            <!-- Background glow decoration -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent z-10 pointer-events-none"></div>
+                            
+                            <!-- Image Frame Container -->
+                            <div class="flex-1 flex items-center justify-center p-2 relative overflow-hidden bg-slate-950/40 rounded-2xl border border-slate-900">
+                                <img id="output-image" src="" alt="AI Output Masterpiece" class="max-h-[50vh] max-w-full rounded-xl object-contain shadow-2xl transition-all duration-500 cursor-zoom-in" onclick="openImageViewerModal(this.src)">
+                            </div>
+
+                            <!-- Bottom Floating Controls Overlay -->
+                            <div class="mt-4 flex flex-wrap gap-2.5 items-center justify-between z-20">
+                                <div class="flex items-center space-x-3 text-slate-300">
+                                    <div class="flex flex-col">
+                                        <span id="output-meta-title" class="text-sm font-bold text-white truncate max-w-[200px]">Generated Masterpiece</span>
+                                        <span id="output-meta-stats" class="text-xs text-slate-500">1024x1024 • Model: Imagen 4.0</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="useCurrentPromptAsInput()" class="p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold hover:text-white transition flex items-center space-x-2">
+                                        <i class="fa-solid fa-redo"></i>
+                                        <span class="hidden sm:inline">Use Prompt</span>
+                                    </button>
+                                    <button onclick="downloadCurrentImage()" class="p-2.5 bg-brand-600 hover:bg-brand-500 rounded-xl text-xs font-bold text-white transition flex items-center space-x-2">
+                                        <i class="fa-solid fa-arrow-down-long"></i>
+                                        <span class="hidden sm:inline">Download High-Res</span>
+                                    </button>
+                                    <button onclick="deleteCurrentImage()" class="p-2.5 bg-slate-900 hover:bg-red-900/30 hover:text-red-400 border border-slate-800 rounded-xl text-xs font-semibold transition" title="Delete Output">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Recent Generations Bar -->
+                    <div id="recent-generations-container" class="space-y-3 hidden">
+                        <div class="flex justify-between items-center">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recent Session Output</h4>
+                            <button onclick="switchTab('gallery')" class="text-xs text-slate-400 hover:text-brand-400 transition flex items-center space-x-1">
+                                <span>See Full Gallery</span>
+                                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </button>
+                        </div>
+                        <div id="recent-generations-list" class="grid grid-cols-5 gap-3.5">
+                            <!-- Populated in runtime -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: GALLERY -->
+            <div id="view-gallery" class="tab-view hidden space-y-6">
+                <!-- Gallery Filter System -->
+                <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="filterGallery('all')" id="gallery-filter-all" class="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-bold transition">All Collections</button>
+                        <select id="gallery-filter-project" onchange="applyGalleryFilters()" class="bg-slate-900 text-slate-300 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                            <option value="all">All Projects</option>
+                        </select>
+                        <select id="gallery-filter-aspect" onchange="applyGalleryFilters()" class="bg-slate-900 text-slate-300 border border-slate-800 rounded-lg px-3 py-1.5 text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                            <option value="all">Any Aspect Ratio</option>
+                            <option value="1:1">Square (1:1)</option>
+                            <option value="16:9">Widescreen (16:9)</option>
+                            <option value="9:16">Portrait (9:16)</option>
+                        </select>
+                    </div>
+                    <div class="relative max-w-xs w-full">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 text-xs">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="gallery-search" placeholder="Search prompt terms..." oninput="applyGalleryFilters()" class="w-full bg-slate-900 text-slate-200 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Empty state gallery -->
+                <div id="gallery-empty" class="hidden py-24 text-center space-y-4">
+                    <div class="w-16 h-16 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center mx-auto">
+                        <i class="fa-solid fa-image-portrait text-slate-600 text-2xl"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-sm font-bold text-white">No Creations Saved Yet</h4>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto">Go to the Creative Studio tab, make your designs, and they will be recorded securely in local storage.</p>
+                    </div>
+                    <button onclick="switchTab('studio')" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 rounded-xl text-xs font-bold text-white transition inline-flex items-center space-x-2">
+                        <i class="fa-solid fa-paint-brush"></i>
+                        <span>Start Generating</span>
+                    </button>
+                </div>
+
+                <!-- Gallery Grid View -->
+                <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- TAB 3: PROJECTS -->
+            <div id="view-projects" class="tab-view hidden space-y-6">
+                <!-- Project Dashboard Header / Create -->
+                <div class="glass-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <h3 class="text-base font-bold text-white">Project Repositories</h3>
+                        <p class="text-xs text-slate-500">Group your generative creations by themes, clients, or specific master folders.</p>
+                    </div>
+                    <button onclick="openNewProjectModal()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 rounded-xl text-xs font-bold text-white transition flex items-center space-x-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Create Project Repo</span>
+                    </button>
+                </div>
+
+                <!-- Project List Grid -->
+                <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Loaded dynamically from database -->
+                </div>
+            </div>
+
+            <!-- TAB 4: PROMPT HELPER (ARCHITECT) -->
+            <div id="view-prompt-helper" class="tab-view hidden space-y-6">
+                <div class="glass-panel rounded-2xl p-6 space-y-4">
+                    <div class="space-y-1.5">
+                        <h3 class="text-base font-extrabold text-white tracking-tight">Prompt Architect</h3>
+                        <p class="text-xs text-slate-400">Design optimal generative prompts by appending professional-grade terms across composition, camera style, atmosphere, and visual renders.</p>
+                    </div>
+                    
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-900 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-brand-400 uppercase tracking-widest">Active Workspace Prompt</span>
+                            <button onclick="copyHelperPrompt()" class="text-xs text-slate-400 hover:text-white transition flex items-center space-x-1">
+                                <i class="fa-solid fa-copy"></i>
+                                <span>Copy Prompt</span>
+                            </button>
+                        </div>
+                        <textarea id="helper-prompt-output" rows="3" placeholder="Click elements below to construct prompt..." class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none transition h-20"></textarea>
+                        <div class="flex justify-end space-x-2">
+                            <button onclick="clearHelperPrompt()" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition">Clear Master</button>
+                            <button onclick="applyHelperToStudio()" class="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-xs font-bold rounded-lg text-white transition flex items-center space-x-2">
+                                <i class="fa-solid fa-circle-arrow-right"></i>
+                                <span>Apply to Creative Studio</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Category accordions -->
+                    <div class="space-y-4 pt-2">
+                        <!-- Category 1: Environment & Lighting -->
+                        <div class="space-y-2">
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Atmosphere & Lighting</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="appendHelperKeyword('cinematic ray lighting')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">📸 Cinematic Ray Lighting</button>
+                                <button onclick="appendHelperKeyword('dramatic golden hour')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🌅 Dramatic Golden Hour</button>
+                                <button onclick="appendHelperKeyword('cyberpunk neon atmosphere')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">⚡ Cyberpunk Neon</button>
+                                <button onclick="appendHelperKeyword('volumetric atmospheric fog')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🌫️ Volumetric Atmospheric Fog</button>
+                                <button onclick="appendHelperKeyword('eerie dark ambient backlighting')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🛸 Dark Ambient</button>
+                            </div>
+                        </div>
+
+                        <!-- Category 2: Renders & Engines -->
+                        <div class="space-y-2">
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Quality & Engine Details</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="appendHelperKeyword('highly detailed digital rendering')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">💎 High-detail Digital Render</button>
+                                <button onclick="appendHelperKeyword('8k resolution masterpieces')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">✨ 8K Masterpiece</button>
+                                <button onclick="appendHelperKeyword('unreal engine 5 architectural render')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🎮 Unreal Engine 5</button>
+                                <button onclick="appendHelperKeyword('photorealistic hyper-detailed dslr')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">📷 Photorealistic DSLR</button>
+                            </div>
+                        </div>
+
+                        <!-- Category 3: Artistic Genres -->
+                        <div class="space-y-2">
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Fine Art Styles</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="appendHelperKeyword('whimsical pastel watercolor design')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🎨 Whimsical Watercolor</button>
+                                <button onclick="appendHelperKeyword('impasto oil painting with heavy textures')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🖌️ Textured Oil Paint</button>
+                                <button onclick="appendHelperKeyword('minimalist vector art high contrast')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">📐 Minimalist Vector</button>
+                                <button onclick="appendHelperKeyword('3d clay sculpture details render')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">🏺 3D Clay Sculpture</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: DOCUMENTATION -->
+            <div id="view-documentation" class="tab-view hidden space-y-6 max-w-3xl">
+                <div class="glass-panel rounded-2xl p-6 space-y-4 leading-relaxed text-sm">
+                    <h3 class="text-base font-extrabold text-white tracking-tight">Imaginify AI — User & Model Guide</h3>
+                    <p class="text-slate-400">Welcome to your ultimate design terminal. Here is how to exploit the full potential of Imaginify’s core features:</p>
+                    
+                    <div class="space-y-4 pt-2">
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-server text-brand-500"></i>
+                                <span>Advanced Local Storage Database</span>
+                            </h4>
+                            <p class="text-xs text-slate-400">All generations are automatically recorded inside your browser's dedicated IndexedDB storage. No servers, no sign-ups required. Unlimited size storage without hitting the classic 5MB localStorage threshold.</p>
+                        </div>
+
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-sliders text-brand-500"></i>
+                                <span>Guidance & Presets</span>
+                            </h4>
+                            <p class="text-xs text-slate-400">Switching preset styles adjusts background embeddings appended directly into the rendering models. Try toggling models (Imagen 4.0 vs Gemini 3.1 Flash Image) for optimal aspect-ratio matching and text rendering capabilities.</p>
+                        </div>
+
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-code text-brand-500"></i>
+                                <span>API Key Override Mode</span>
+                            </h4>
+                            <p class="text-xs text-slate-400">The platform injects its high-performance service tier key automatically. To utilize your custom Google Cloud key instead, paste it into the bottom-left sidebar API field to switch connections dynamically.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FLOATING INTERACTIVE MODALS -->
+
+    <!-- Image Viewer Full-Screen Modal -->
+    <div id="image-viewer-modal" class="fixed inset-0 bg-slate-950/95 z-50 hidden flex flex-col md:flex-row items-stretch overflow-hidden">
+        <!-- Close overlay button -->
+        <button onclick="closeImageViewerModal()" class="absolute top-5 right-5 z-20 w-11 h-11 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-full flex items-center justify-center transition border border-slate-800">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+
+        <!-- Left Column: Zoomable Image Viewport -->
+        <div class="flex-1 flex items-center justify-center p-6 relative">
+            <div id="viewer-img-container" class="zoom-img-container rounded-2xl border border-slate-900 max-w-full max-h-[85vh]">
+                <img id="viewer-img" src="" alt="Masterpiece Full Preview" class="max-h-[80vh] max-w-full object-contain rounded-xl select-none" onclick="toggleZoomViewerImage()">
+            </div>
+        </div>
+
+        <!-- Right Column: Interactive Meta pane -->
+        <div class="w-full md:w-96 bg-slate-950 border-t md:border-t-0 md:border-l border-slate-900 p-6 flex flex-col justify-between overflow-y-auto shrink-0 relative z-10">
+            <div class="space-y-6">
+                <div class="space-y-1.5">
+                    <span class="text-[10px] bg-brand-500/20 text-brand-400 px-2.5 py-1 rounded-full font-bold uppercase tracking-widest">Creations metadata</span>
+                    <h3 id="viewer-title" class="text-lg font-bold text-white tracking-tight leading-tight pt-2">Untitled Design</h3>
+                    <p id="viewer-date" class="text-xs text-slate-500">Created on --/--/--</p>
+                </div>
+
+                <!-- Parameters breakdown lists -->
+                <div class="space-y-4">
+                    <div class="p-3.5 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Master Prompt</label>
+                        <p id="viewer-prompt" class="text-xs text-slate-200 leading-relaxed max-h-32 overflow-y-auto pr-1">Loading prompt content...</p>
+                        <button onclick="copyViewerPrompt()" class="text-[10px] text-brand-400 hover:text-brand-300 font-semibold flex items-center space-x-1 transition pt-1">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>Copy Prompt Text</span>
+                        </button>
+                    </div>
+
+                    <div id="viewer-neg-box" class="p-3.5 bg-slate-900 rounded-xl border border-slate-800 space-y-1">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Negative Tags</label>
+                        <p id="viewer-neg" class="text-xs text-slate-400 italic">None defined</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3 bg-slate-900 rounded-xl border border-slate-800/80">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Diffusion Model</label>
+                            <p id="viewer-model" class="text-xs text-slate-200 font-semibold pt-0.5">Gemini 3.1</p>
+                        </div>
+                        <div class="p-3 bg-slate-900 rounded-xl border border-slate-800/80">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Aspect Ratio</label>
+                            <p id="viewer-aspect" class="text-xs text-slate-200 font-semibold pt-0.5">1:1 Square</p>
+                        </div>
+                        <div class="p-3 bg-slate-900 rounded-xl border border-slate-800/80">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Preset Theme</label>
+                            <p id="viewer-preset" class="text-xs text-slate-200 font-semibold pt-0.5">None</p>
+                        </div>
+                        <div class="p-3 bg-slate-900 rounded-xl border border-slate-800/80">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">Generation Seed</label>
+                            <p id="viewer-seed" class="text-xs text-slate-200 font-mono font-semibold pt-0.5">384918294</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Primary Modal Actions -->
+            <div class="pt-6 border-t border-slate-900 space-y-2.5">
+                <button onclick="downloadViewerImage()" class="w-full py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold tracking-wider uppercase transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download Masterpiece</span>
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="useViewerPrompt()" class="py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-[10px] font-bold uppercase text-slate-300 transition">
+                        Use Prompt
+                    </button>
+                    <button onclick="deleteViewerImage()" class="py-2.5 bg-slate-900 hover:bg-red-950/20 text-slate-400 hover:text-red-400 border border-slate-800 rounded-xl text-[10px] font-bold uppercase transition">
+                        Delete
+                    </button>
+                </div>
+                <button onclick="renameViewerImage()" class="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-[10px] font-semibold text-slate-400 transition">
+                    Rename Creation
+                </button>
+                <button onclick="openShareModal()" class="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-[10px] font-semibold text-slate-400 transition">
+                    Share Link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Project Overlay Modal -->
+    <div id="project-modal" class="fixed inset-0 bg-slate-950/70 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel-heavy rounded-2xl max-w-sm w-full p-6 space-y-4 border border-slate-800">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-white">Create New Project Repo</h3>
+                <button onclick="closeNewProjectModal()" class="text-slate-500 hover:text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Project Name</label>
+                    <input type="text" id="project-name-input" placeholder="e.g. Retro Cyberpunk" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Project Description</label>
+                    <textarea id="project-desc-input" rows="2" placeholder="Describe the focus area..." class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none h-16"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-1">
+                <button onclick="closeNewProjectModal()" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-semibold text-slate-400 transition">Cancel</button>
+                <button onclick="saveNewProject()" class="px-4 py-1.5 bg-brand-600 hover:bg-brand-500 rounded-lg text-xs font-bold text-white transition">Create Repo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Universal Alert Toast Box -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 border border-slate-800 text-slate-200 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 transform translate-y-10 opacity-0 pointer-events-none z-50 flex items-center space-x-2">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-brand-500"></i>
+        <span id="toast-message">Task executed successfully</span>
+    </div>
+
+    <!-- JS Logic Core -->
+    <script>
+        // Database Manager utilizing standard local IndexedDB
+        class ImageStudioDB {
+            constructor() {
+                this.dbName = "AI_Image_Studio_DB";
+                this.dbVersion = 2;
+                this.db = null;
+            }
+
+            open() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, this.dbVersion);
+
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        
+                        // Storage for actual image generation creations
+                        if (!db.objectStoreNames.contains('generations')) {
+                            db.createObjectStore('generations', { keyPath: 'id', autoIncrement: true });
+                        }
+
+                        // Storage for projects metadata
+                        if (!db.objectStoreNames.contains('projects')) {
+                            db.createObjectStore('projects', { keyPath: 'id', autoIncrement: true });
+                        }
+                    };
+
+                    request.onsuccess = (event) => {
+                        this.db = event.target.result;
+                        resolve(this);
+                    };
+
+                    request.onerror = (event) => {
+                        console.error("IndexedDB Open Error:", event.target.error);
+                        reject(event.target.error);
+                    };
+                });
+            }
+
+            // Save individual AI creations
+            saveGeneration(data) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('generations', 'readwrite');
+                    const store = tx.objectStore('generations');
+                    const request = store.add(data);
+
+                    request.onsuccess = (event) => {
+                        resolve(event.target.result);
+                    };
+
+                    request.onerror = (event) => {
+                        reject(event.target.error);
+                    };
+                });
+            }
+
+            // Fetch generations filtered by projects optionally
+            getGenerations() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('generations', 'readonly');
+                    const store = tx.objectStore('generations');
+                    const request = store.getAll();
+
+                    request.onsuccess = (event) => {
+                        resolve(event.target.result.reverse()); // latest first
+                    };
+
+                    request.onerror = (event) => {
+                        reject(event.target.error);
+                    };
+                });
+            }
+
+            deleteGeneration(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('generations', 'readwrite');
+                    const store = tx.objectStore('generations');
+                    const request = store.delete(Number(id));
+
+                    request.onsuccess = () => resolve();
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+
+            updateGeneration(item) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('generations', 'readwrite');
+                    const store = tx.objectStore('generations');
+                    const request = store.put(item);
+
+                    request.onsuccess = () => resolve();
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+
+            // Save new Project categories
+            saveProject(data) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('projects', 'readwrite');
+                    const store = tx.objectStore('projects');
+                    const request = store.add(data);
+
+                    request.onsuccess = (event) => resolve(event.target.result);
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+
+            getProjects() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('projects', 'readonly');
+                    const store = tx.objectStore('projects');
+                    const request = store.getAll();
+
+                    request.onsuccess = (event) => resolve(event.target.result);
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+
+            deleteProject(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction('projects', 'readwrite');
+                    const store = tx.objectStore('projects');
+                    const request = store.delete(Number(id));
+
+                    request.onsuccess = () => resolve();
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            }
+        }
+
+        // Global Application State Management
+        const STATE = {
+            currentTab: 'studio',
+            selectedModel: 'gemini-3.1-flash-image-preview',
+            selectedAspectRatio: '1:1',
+            selectedPreset: 'cinematic',
+            advancedOpen: false,
+            activeProject: 'default',
+            customApiKey: '',
+            db: null,
+            generations: [],
+            projects: [],
+            currentOutput: null, // Holds the active output generation payload
+            viewerItem: null,    // Holds metadata of active image in the fullscreen viewer
+        };
+
+        // Bootstrap Application
+        window.addEventListener('DOMContentLoaded', async () => {
+            STATE.db = new ImageStudioDB();
+            try {
+                await STATE.db.open();
+                // Load projects & history
+                await refreshProjectsData();
+                await refreshGenerationsData();
+                initUI();
+            } catch (err) {
+                showToast("Database failed to initialize. Dynamic features locked.", "fa-circle-exclamation", true);
+            }
+        });
+
+        // Initialize UI Elements & Event Listeners
+        function initUI() {
+            // Load key if saved previously
+            const savedKey = localStorage.getItem('imaginify_custom_key');
+            if (savedKey) {
+                document.getElementById('custom-api-key').value = savedKey;
+                STATE.customApiKey = savedKey;
+                document.getElementById('api-key-status').className = "inline-flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse";
+            }
+
+            // Sync models states visually
+            selectModel(STATE.selectedModel);
+            selectAspectRatio(STATE.selectedAspectRatio);
+            selectPreset(STATE.selectedPreset);
+
+            // Populate Dropdowns & Lists
+            updateProjectsUI();
+            updateGalleryUI();
+            updateDashboardStats();
+            
+            // Randomize seed default
+            randomizeSeed();
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.style.display = 'none';
+            } else {
+                sidebar.style.display = 'flex';
+            }
+        }
+
+        function toggleAdvancedOptions() {
+            STATE.advancedOpen = !STATE.advancedOpen;
+            const block = document.getElementById('advanced-options-block');
+            const arrow = document.getElementById('adv-arrow');
+            if (STATE.advancedOpen) {
+                block.classList.remove('hidden');
+                arrow.classList.add('rotate-180');
+            } else {
+                block.classList.add('hidden');
+                arrow.classList.remove('rotate-180');
+            }
+        }
+
+        // Tab selection dispatcher
+        function switchTab(tabName) {
+            STATE.currentTab = tabName;
+            
+            // Update active state class on elements
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.className = "nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-slate-400 hover:text-slate-200 hover:bg-slate-900";
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-item flex items-center space-x-3 px-4 py-3 rounded-xl transition text-white bg-brand-600/20 border border-brand-500/20";
+            }
+
+            // Hide all tab views
+            document.querySelectorAll('.tab-view').forEach(view => {
+                view.classList.add('hidden');
+            });
+
+            // Show active tab view
+            const activeView = document.getElementById(`view-${tabName}`);
+            if (activeView) {
+                activeView.classList.remove('hidden');
+            }
+
+            // Set Header Name Context
+            const headerTitles = {
+                'studio': 'Creative Studio Workspace',
+                'gallery': 'Saved Masterpieces Vault',
+                'projects': 'Folders & Repositories',
+                'prompt-helper': 'Prompt Architect Studio',
+                'documentation': 'Platform User Guide'
+            };
+            document.getElementById('page-title').innerHTML = `<span>${headerTitles[tabName] || 'Creative Space'}</span>`;
+
+            // Reload relevant parts
+            if (tabName === 'gallery') {
+                applyGalleryFilters();
+            } else if (tabName === 'projects') {
+                renderProjectsDashboard();
+            }
+        }
+
+        // Key custom override setup
+        function saveCustomKey() {
+            const key = document.getElementById('custom-api-key').value.trim();
+            if (key) {
+                localStorage.setItem('imaginify_custom_key', key);
+                STATE.customApiKey = key;
+                document.getElementById('api-key-status').className = "inline-flex h-2 w-2 rounded-full bg-cyan-400 animate-pulse";
+                showToast("Custom Google AI Key Appended!", "fa-key");
+            } else {
+                localStorage.removeItem('imaginify_custom_key');
+                STATE.customApiKey = '';
+                document.getElementById('api-key-status').className = "inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse";
+                showToast("Reverting back to Sandbox Key.", "fa-circle-info");
+            }
+        }
+
+        // Presets styles metadata templates
+        const PRESETS_PROMPTS = {
+            'none': '',
+            'cinematic': ', highly detailed cinematic composition, dramatic volumetric ray lighting, high dynamic range depth, sharp focus photographic render',
+            'digital-art': ', intricate digital artwork, fantasy concept illustration, stunning color balance, trending on artstation',
+            'anime': ', vibrant anime key visual art style, expressive color schemes, clean outlines, digital concept background aesthetic',
+            'oil-paint': ', textured fine art oil painting, impasto brushstroke details, artistic masterpiece look',
+            'cyberpunk': ', sci-fi cyberpunk aesthetic, dark rainy streets background, high-contrast ultraviolet neon emissions, detailed reflections'
+        };
+
+        function selectModel(modelName) {
+            STATE.selectedModel = modelName;
+            
+            const btnGemini = document.getElementById('btn-model-gemini');
+            const btnImagen = document.getElementById('btn-model-imagen');
+
+            if (modelName === 'gemini-3.1-flash-image-preview') {
+                btnGemini.className = "py-2.5 px-3 rounded-xl border font-semibold text-xs text-center transition flex flex-col items-center justify-center space-y-1 bg-brand-600/10 border-brand-500/30 text-white";
+                btnImagen.className = "py-2.5 px-3 rounded-xl border border-slate-800 text-slate-400 font-semibold text-xs text-center transition flex flex-col items-center justify-center space-y-1 hover:border-slate-700 hover:text-slate-200";
+            } else {
+                btnImagen.className = "py-2.5 px-3 rounded-xl border font-semibold text-xs text-center transition flex flex-col items-center justify-center space-y-1 bg-brand-600/10 border-brand-500/30 text-white";
+                btnGemini.className = "py-2.5 px-3 rounded-xl border border-slate-800 text-slate-400 font-semibold text-xs text-center transition flex flex-col items-center justify-center space-y-1 hover:border-slate-700 hover:text-slate-200";
+            }
+        }
+
+        function selectAspectRatio(ratio) {
+            STATE.selectedAspectRatio = ratio;
+            document.querySelectorAll('.aspect-btn').forEach(btn => {
+                btn.className = "aspect-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-3 rounded-xl flex flex-col items-center justify-center transition";
+            });
+            
+            const activeRatioBtn = {
+                '1:1': 'ratio-1-1',
+                '16:9': 'ratio-16-9',
+                '9:16': 'ratio-9-16',
+                '4:3': 'ratio-4-3',
+                '3:2': 'ratio-3-2'
+            };
+            const activeId = activeRatioBtn[ratio];
+            if (activeId) {
+                const el = document.getElementById(activeId);
+                if (el) el.className = "aspect-btn bg-slate-900 border border-brand-500/40 text-brand-400 py-3 rounded-xl flex flex-col items-center justify-center transition";
+            }
+        }
+
+        function selectPreset(preset) {
+            STATE.selectedPreset = preset;
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.className = "preset-btn bg-slate-900 border border-slate-800 text-slate-400 hover:border-slate-700 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center";
+            });
+
+            const presetMapping = {
+                'none': 'preset-none',
+                'cinematic': 'preset-cinematic',
+                'digital-art': 'preset-digital-art',
+                'anime': 'preset-anime',
+                'oil-paint': 'preset-oil-paint',
+                'cyberpunk': 'preset-cyberpunk'
+            };
+
+            const labelMapping = {
+                'none': 'None Selected',
+                'cinematic': 'Cinematic',
+                'digital-art': 'Digital Art',
+                'anime': 'Vibrant Anime',
+                'oil-paint': 'Oil Paint',
+                'cyberpunk': 'Neon Cyber'
+            };
+
+            const targetId = presetMapping[preset];
+            if (targetId) {
+                const el = document.getElementById(targetId);
+                if (el) el.className = "preset-btn bg-slate-900 border border-brand-500/40 text-brand-400 py-2.5 rounded-xl transition flex flex-col items-center justify-center text-center";
+            }
+
+            document.getElementById('active-preset-label').innerText = labelMapping[preset] || 'None';
+        }
+
+        function randomizeSeed() {
+            const seedVal = Math.floor(Math.random() * 2147483647);
+            document.getElementById('param-seed').value = seedVal;
+        }
+
+        function randomizePrompt() {
+            const list = [
+                "A highly realistic photo of a baby red dragon emerging from a glowing golden egg, volcanic cavern backdrop, volcanic glass textures",
+                "Cinematic shot of a lost high-tech solar punk city wrapped inside lush green hanging gardens and cascades, golden hour sky",
+                "A surreal watercolor portrait of a girl with stars in her hair, cosmic nebulae floating around her face, warm pastel details",
+                "A futuristic robotic scientist cataloging glowing alien flora inside a massive glass dome on Mars, moody bioluminescent vibes",
+                "Macro shot of a butterfly with mechanical glass clockwork wings resting on a fresh crystal orchid blossom, morning dew"
+            ];
+            const pick = list[Math.floor(Math.random() * list.length)];
+            document.getElementById('studio-prompt').value = pick;
+        }
+
+        function quickFillPrompt(txt) {
+            document.getElementById('studio-prompt').value = txt;
+            showToast("Sample prompt loaded!", "fa-lightbulb");
+        }
+
+        // Core API Generation execution function
+        async function triggerGeneration() {
+            const rawPrompt = document.getElementById('studio-prompt').value.trim();
+            if (!rawPrompt) {
+                showToast("Please supply a descriptive prompt first!", "fa-circle-exclamation", true);
+                return;
+            }
+
+            const negativePrompt = document.getElementById('studio-negative-prompt').value.trim();
+            const seed = parseInt(document.getElementById('param-seed').value) || 0;
+            const quality = document.getElementById('param-quality').value;
+
+            // Formulate combined prompt base
+            let combinedPrompt = rawPrompt;
+            if (STATE.selectedPreset !== 'none') {
+                combinedPrompt += PRESETS_PROMPTS[STATE.selectedPreset];
+            }
+            if (negativePrompt) {
+                combinedPrompt += `, Avoid: ${negativePrompt}`;
+            }
+            if (seed > 0) {
+                combinedPrompt += `, Seed value alignment: ${seed}`;
+            }
+
+            // Hide display panels & activate loader
+            document.getElementById('viewport-empty').classList.add('hidden');
+            document.getElementById('viewport-output').classList.add('hidden');
+            document.getElementById('viewport-loading').classList.remove('hidden');
+
+            document.getElementById('active-model-badge').innerText = STATE.selectedModel === 'imagen-4.0-generate-001' ? 'Imagen 4.0' : 'Gemini 3.1';
+
+            // Start simulated progress steps to provide premium fluid user experience
+            let progress = 0;
+            const progressFill = document.getElementById('progress-circle-fill');
+            const progressPercent = document.getElementById('progress-percentage');
+            const progressStatus = document.getElementById('progress-status');
+
+            const progressSteps = [
+                { limit: 15, text: "Formatting vector instructions..." },
+                { limit: 40, text: "Seeding noise field parameters..." },
+                { limit: 65, text: "Denoising latent structures..." },
+                { limit: 85, text: "Decoding RGB pixel maps..." },
+                { limit: 95, text: "Perfecting contrast & rendering details..." }
+            ];
+
+            const interval = setInterval(() => {
+                if (progress < 95) {
+                    progress += Math.floor(Math.random() * 4) + 1;
+                    if (progress > 95) progress = 95;
+                    
+                    // Match Status messages
+                    const matchedStep = progressSteps.find(step => progress <= step.limit);
+                    if (matchedStep) {
+                        progressStatus.innerText = matchedStep.text;
+                    }
+
+                    // Circle SVG dash offset: circumference is ~402 (2 * pi * r=64)
+                    const offset = 402 - (progress / 100) * 402;
+                    progressFill.setAttribute('stroke-dashoffset', offset);
+                    progressPercent.innerText = `${progress}%`;
+                }
+            }, 100);
+
+            try {
+                const apiResult = await executeImageAPI(combinedPrompt);
+                
+                // Complete progress visual immediately
+                clearInterval(interval);
+                progressFill.setAttribute('stroke-dashoffset', '0');
+                progressPercent.innerText = "100%";
+                progressStatus.innerText = "Finalizing secure save...";
+                
+                // Package dataset & Save to local database
+                const finalImagePackage = {
+                    imageUrl: apiResult,
+                    prompt: rawPrompt,
+                    negativePrompt: negativePrompt || 'None',
+                    model: STATE.selectedModel,
+                    aspectRatio: STATE.selectedAspectRatio,
+                    seed: seed,
+                    stylePreset: STATE.selectedPreset,
+                    projectId: STATE.activeProject,
+                    createdAt: new Date().toISOString(),
+                    title: `Masterpiece #${Math.floor(Math.random() * 9000) + 1000}`
+                };
+
+                const savedId = await STATE.db.saveGeneration(finalImagePackage);
+                finalImagePackage.id = savedId;
+                
+                STATE.currentOutput = finalImagePackage;
+                await refreshGenerationsData();
+
+                // Display newly built creation
+                displayCurrentImageOutput(finalImagePackage);
+                showToast("Masterpiece rendered successfully!", "fa-circle-check");
+
+            } catch (err) {
+                clearInterval(interval);
+                console.error("Gen Engine Error:", err);
+                document.getElementById('viewport-loading').classList.add('hidden');
+                document.getElementById('viewport-empty').classList.remove('hidden');
+                showToast(`Rendering Failed: ${err.message || 'API error'}`, "fa-circle-exclamation", true);
+            }
+        }
+
+        // Low-level fetch dispatch targeting Gemini models
+        async function executeImageAPI(prompt) {
+            const keyToUse = STATE.customApiKey || ""; // Left empty to leverage Canvas proxy injector automatic injection
+            
+            if (STATE.selectedModel === 'gemini-3.1-flash-image-preview') {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent?key=${keyToUse}`;
+                
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: prompt }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        imageConfig: { 
+                            aspectRatio: STATE.selectedAspectRatio || "1:1" 
+                        }
+                    },
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errPayload = await response.json().catch(() => ({}));
+                    throw new Error(errPayload?.error?.message || `HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (!part) {
+                    throw new Error("No image data returned from model. Try a different seed or prompt.");
+                }
+                return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+
+            } else {
+                // Defaulting to Imagen 4.0 generate
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${keyToUse}`;
+                
+                const payload = { 
+                    instances: { prompt: prompt }, 
+                    parameters: { "sampleCount": 1 } 
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errPayload = await response.json().catch(() => ({}));
+                    throw new Error(errPayload?.error?.message || `HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+                const base64Bytes = result?.predictions?.[0]?.bytesBase64Encoded;
+                if (!base64Bytes) {
+                    throw new Error("No predictions bytes detected. Try modifying inputs.");
+                }
+                return `data:image/png;base64,${base64Bytes}`;
+            }
+        }
+
+        // Render finished creations directly inside the viewport
+        function displayCurrentImageOutput(item) {
+            document.getElementById('viewport-loading').classList.add('hidden');
+            document.getElementById('viewport-output').classList.remove('hidden');
+
+            const img = document.getElementById('output-image');
+            img.src = item.imageUrl;
+
+            document.getElementById('output-meta-title').innerText = item.title;
+            document.getElementById('output-meta-stats').innerText = `${item.aspectRatio} Ratio • Model: ${item.model === 'imagen-4.0-generate-001' ? 'Imagen 4.0' : 'Gemini 3.1'}`;
+
+            // Reveal and update active session carousel
+            document.getElementById('recent-generations-container').classList.remove('hidden');
+            updateRecentGenerationsBar();
+        }
+
+        // Refresh local memory datasets
+        async function refreshGenerationsData() {
+            STATE.generations = await STATE.db.getGenerations();
+            updateDashboardStats();
+        }
+
+        async function refreshProjectsData() {
+            STATE.projects = await STATE.db.getProjects();
+        }
+
+        function updateDashboardStats() {
+            const count = STATE.generations.length;
+            document.getElementById('storage-stats').innerText = `${count} Creation${count !== 1 ? 's' : ''}`;
+        }
+
+        // Populate recent outputs lists in Creative studio view
+        function updateRecentGenerationsBar() {
+            const container = document.getElementById('recent-generations-list');
+            container.innerHTML = "";
+
+            // Take first 5 latest items
+            const sessionList = STATE.generations.slice(0, 5);
+            sessionList.forEach(item => {
+                const el = document.createElement('div');
+                el.className = "relative aspect-square bg-slate-900 border border-slate-800 rounded-xl overflow-hidden cursor-pointer group hover:border-brand-500/50 transition duration-300";
+                el.onclick = () => {
+                    displayCurrentImageOutput(item);
+                    STATE.currentOutput = item;
+                };
+                el.innerHTML = `
+                    <img src="${item.imageUrl}" class="w-full h-full object-cover group-hover:scale-105 transition" alt="recent item">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                        <i class="fa-solid fa-eye text-white text-xs"></i>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        // Quick action: use current generated prompt inside main studio controls
+        function useCurrentPromptAsInput() {
+            if (STATE.currentOutput) {
+                document.getElementById('studio-prompt').value = STATE.currentOutput.prompt;
+                document.getElementById('studio-negative-prompt').value = STATE.currentOutput.negativePrompt === 'None' ? '' : STATE.currentOutput.negativePrompt;
+                selectAspectRatio(STATE.currentOutput.aspectRatio);
+                selectPreset(STATE.currentOutput.stylePreset);
+                document.getElementById('param-seed').value = STATE.currentOutput.seed;
+                showToast("Prompt components synchronized!", "fa-wand-magic-sparkles");
+            }
+        }
+
+        // Handle direct High-res exports download
+        function downloadCurrentImage() {
+            if (STATE.currentOutput) {
+                const link = document.createElement('a');
+                link.href = STATE.currentOutput.imageUrl;
+                link.download = `${STATE.currentOutput.title.replace(/\s+/g, '_')}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast("High-Res export initiated!", "fa-file-arrow-down");
+            }
+        }
+
+        async function deleteCurrentImage() {
+            if (STATE.currentOutput) {
+                const id = STATE.currentOutput.id;
+                await STATE.db.deleteGeneration(id);
+                showToast("Creation purged from local records.", "fa-trash");
+                
+                await refreshGenerationsData();
+                updateRecentGenerationsBar();
+
+                // Clear current output viewport
+                document.getElementById('viewport-output').classList.add('hidden');
+                document.getElementById('viewport-empty').classList.remove('hidden');
+                STATE.currentOutput = null;
+            }
+        }
+
+        // Active project switching controller
+        function changeActiveProject() {
+            STATE.activeProject = document.getElementById('active-project-dropdown').value;
+            showToast(`Switched active environment to: ${STATE.activeProject}`, "fa-folder-open");
+        }
+
+        function updateProjectsUI() {
+            const dropdown = document.getElementById('active-project-dropdown');
+            dropdown.innerHTML = `<option value="default">Default Sandbox</option>`;
+            
+            STATE.projects.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.innerText = p.name;
+                dropdown.appendChild(opt);
+            });
+        }
+
+        // Projects page views render
+        function renderProjectsDashboard() {
+            const grid = document.getElementById('projects-grid');
+            grid.innerHTML = "";
+
+            // Always add Sandbox default visual
+            const sandboxCount = STATE.generations.filter(g => g.projectId === 'default').length;
+            const sandboxEl = document.createElement('div');
+            sandboxEl.className = "glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4";
+            sandboxEl.innerHTML = `
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="p-2 bg-brand-500/10 rounded-xl text-brand-400">
+                            <i class="fa-solid fa-cube"></i>
+                        </span>
+                        <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">Default Sandbox</span>
+                    </div>
+                    <h4 class="text-base font-bold text-white">Default Playground</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Default non-categorized rendering canvas for rapid prototyping.</p>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-900/60">
+                    <span class="text-xs font-semibold text-slate-500">${sandboxCount} Saved Creations</span>
+                    <button onclick="switchTab('studio')" class="text-xs font-bold text-brand-400 hover:text-brand-300 transition">Enter Canvas &rarr;</button>
+                </div>
+            `;
+            grid.appendChild(sandboxEl);
+
+            // Populate other saved folders
+            STATE.projects.forEach(p => {
+                const projectCreationsCount = STATE.generations.filter(g => String(g.projectId) === String(p.id)).length;
+                const el = document.createElement('div');
+                el.className = "glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4";
+                el.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
+                                <i class="fa-solid fa-folder-open"></i>
+                            </span>
+                            <div class="flex space-x-1">
+                                <button onclick="deleteProjectFolder(${p.id})" class="text-slate-600 hover:text-red-400 p-1.5 transition text-xs"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-bold text-white">${p.name}</h4>
+                        <p class="text-xs text-slate-400 leading-relaxed truncate">${p.description || 'No description provided.'}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-900/60">
+                        <span class="text-xs font-semibold text-slate-500">${projectCreationsCount} Saved Creations</span>
+                        <button onclick="openProjectGallery(${p.id})" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition">View Repo &rarr;</button>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        async function deleteProjectFolder(id) {
+            await STATE.db.deleteProject(id);
+            showToast("Project vault removed.", "fa-folder-minus");
+            await refreshProjectsData();
+            renderProjectsDashboard();
+            updateProjectsUI();
+        }
+
+        function openProjectGallery(projectId) {
+            switchTab('gallery');
+            document.getElementById('gallery-filter-project').value = projectId;
+            applyGalleryFilters();
+        }
+
+        // Project Modals control
+        function openNewProjectModal() {
+            document.getElementById('project-modal').classList.remove('hidden');
+        }
+
+        function closeNewProjectModal() {
+            document.getElementById('project-modal').classList.add('hidden');
+            document.getElementById('project-name-input').value = "";
+            document.getElementById('project-desc-input').value = "";
+        }
+
+        async function saveNewProject() {
+            const name = document.getElementById('project-name-input').value.trim();
+            const desc = document.getElementById('project-desc-input').value.trim();
+            if (!name) {
+                showToast("Please supply a valid folder name!", "fa-circle-exclamation", true);
+                return;
+            }
+
+            const pObj = {
+                name: name,
+                description: desc,
+                createdAt: new Date().toISOString()
+            };
+
+            await STATE.db.saveProject(pObj);
+            showToast("New Project repository created!", "fa-folder-plus");
+            closeNewProjectModal();
+            await refreshProjectsData();
+            updateProjectsUI();
+            
+            if (STATE.currentTab === 'projects') {
+                renderProjectsDashboard();
+            }
+        }
+
+        // Gallery Dynamic Filtering engine
+        function applyGalleryFilters() {
+            const projectFilter = document.getElementById('gallery-filter-project').value;
+            const aspectFilter = document.getElementById('gallery-filter-aspect').value;
+            const searchVal = document.getElementById('gallery-search').value.toLowerCase();
+
+            // Populate project categories in dropdown selector dynamically
+            const filterDropdown = document.getElementById('gallery-filter-project');
+            const cachedVal = filterDropdown.value;
+            filterDropdown.innerHTML = `<option value="all">All Projects</option><option value="default">Sandbox Sandbox</option>`;
+            STATE.projects.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.innerText = p.name;
+                filterDropdown.appendChild(opt);
+            });
+            filterDropdown.value = cachedVal;
+
+            let filtered = [...STATE.generations];
+
+            if (projectFilter !== 'all') {
+                filtered = filtered.filter(g => String(g.projectId) === String(projectFilter));
+            }
+            if (aspectFilter !== 'all') {
+                filtered = filtered.filter(g => g.aspectRatio === aspectFilter);
+            }
+            if (searchVal) {
+                filtered = filtered.filter(g => g.prompt.toLowerCase().includes(searchVal) || g.title.toLowerCase().includes(searchVal));
+            }
+
+            renderGalleryGrid(filtered);
+        }
+
+        function renderGalleryGrid(items) {
+            const grid = document.getElementById('gallery-grid');
+            const emptyState = document.getElementById('gallery-empty');
+            
+            grid.innerHTML = "";
+
+            if (items.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            items.forEach(item => {
+                const el = document.createElement('div');
+                el.className = "relative aspect-square rounded-2xl overflow-hidden cursor-pointer group bg-slate-900 border border-slate-800/80 hover:border-brand-500/40 hover:shadow-lg transition-all duration-300";
+                el.onclick = () => openImageViewerModal(item);
+                el.innerHTML = `
+                    <img src="${item.imageUrl}" class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500" alt="generation image">
+                    <!-- overlay mask -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-0 group-hover:opacity-100 transition duration-300 p-4 flex flex-col justify-end space-y-1.5">
+                        <span class="text-[9px] text-brand-400 font-bold tracking-widest uppercase truncate">${item.model === 'imagen-4.0-generate-001' ? 'Imagen 4.0' : 'Gemini 3.1'}</span>
+                        <h5 class="text-xs font-bold text-white truncate">${item.title}</h5>
+                        <p class="text-[10px] text-slate-400 truncate line-clamp-1">${item.prompt}</p>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        // FULL SCREEN COMPREHENSIVE VIEWPORT MODAL
+        function openImageViewerModal(itemOrUrl) {
+            let item = null;
+            if (typeof itemOrUrl === 'string') {
+                // Find matching item in cache
+                item = STATE.generations.find(g => g.imageUrl === itemOrUrl);
+            } else {
+                item = itemOrUrl;
+            }
+
+            if (!item) return;
+
+            STATE.viewerItem = item;
+
+            const modal = document.getElementById('image-viewer-modal');
+            modal.classList.remove('hidden');
+
+            const viewerImg = document.getElementById('viewer-img');
+            viewerImg.src = item.imageUrl;
+            
+            // Reset zoom state on load
+            document.getElementById('viewer-img-container').classList.remove('zoomed');
+
+            document.getElementById('viewer-title').innerText = item.title;
+            document.getElementById('viewer-date').innerText = `Created on ${new Date(item.createdAt).toLocaleDateString()} @ ${new Date(item.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+            
+            document.getElementById('viewer-prompt').innerText = item.prompt;
+            
+            const negBox = document.getElementById('viewer-neg-box');
+            if (item.negativePrompt && item.negativePrompt !== 'None') {
+                negBox.classList.remove('hidden');
+                document.getElementById('viewer-neg').innerText = item.negativePrompt;
+            } else {
+                negBox.classList.add('hidden');
+            }
+
+            document.getElementById('viewer-model').innerText = item.model === 'imagen-4.0-generate-001' ? 'Imagen 4.0' : 'Gemini 3.1';
+            document.getElementById('viewer-aspect').innerText = `${item.aspectRatio} Ratio`;
+            document.getElementById('viewer-preset').innerText = item.stylePreset || 'None';
+            document.getElementById('viewer-seed').innerText = item.seed || 'Auto Random';
+        }
+
+        function closeImageViewerModal() {
+            document.getElementById('image-viewer-modal').classList.add('hidden');
+            STATE.viewerItem = null;
+        }
+
+        function toggleZoomViewerImage() {
+            const container = document.getElementById('viewer-img-container');
+            container.classList.toggle('zoomed');
+        }
+
+        function copyViewerPrompt() {
+            if (STATE.viewerItem) {
+                // Compatibility clipboard fallback
+                const textArea = document.createElement("textarea");
+                textArea.value = STATE.viewerItem.prompt;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showToast("Prompt copied to clipboard!", "fa-copy");
+            }
+        }
+
+        function downloadViewerImage() {
+            if (STATE.viewerItem) {
+                const link = document.createElement('a');
+                link.href = STATE.viewerItem.imageUrl;
+                link.download = `${STATE.viewerItem.title.replace(/\s+/g, '_')}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast("High-resolution download started!", "fa-file-arrow-down");
+            }
+        }
+
+        function useViewerPrompt() {
+            if (STATE.viewerItem) {
+                document.getElementById('studio-prompt').value = STATE.viewerItem.prompt;
+                document.getElementById('studio-negative-prompt').value = STATE.viewerItem.negativePrompt === 'None' ? '' : STATE.viewerItem.negativePrompt;
+                selectAspectRatio(STATE.viewerItem.aspectRatio);
+                selectPreset(STATE.viewerItem.stylePreset);
+                document.getElementById('param-seed').value = STATE.viewerItem.seed;
+                closeImageViewerModal();
+                switchTab('studio');
+                showToast("Studio inputs synchronized!", "fa-wand-magic-sparkles");
+            }
+        }
+
+        async function renameViewerImage() {
+            if (STATE.viewerItem) {
+                const newTitle = prompt("Provide a premium name for this creation:", STATE.viewerItem.title);
+                if (newTitle && newTitle.trim()) {
+                    STATE.viewerItem.title = newTitle.trim();
+                    await STATE.db.updateGeneration(STATE.viewerItem);
+                    document.getElementById('viewer-title').innerText = STATE.viewerItem.title;
+                    showToast("Title renamed!", "fa-pen-to-square");
+                    await refreshGenerationsData();
+                    if (STATE.currentTab === 'gallery') {
+                        applyGalleryFilters();
+                    }
+                }
+            }
+        }
+
+        async function deleteViewerImage() {
+            if (STATE.viewerItem) {
+                const confirmDelete = confirm("Are you sure you want to permanently delete this creation?");
+                if (confirmDelete) {
+                    await STATE.db.deleteGeneration(STATE.viewerItem.id);
+                    closeImageViewerModal();
+                    showToast("Masterpiece deleted successfully", "fa-trash-can");
+                    await refreshGenerationsData();
+                    if (STATE.currentTab === 'gallery') {
+                        applyGalleryFilters();
+                    }
+                }
+            }
+        }
+
+        function openShareModal() {
+            if (STATE.viewerItem) {
+                // Generate share link
+                const shareableMockUrl = `${window.location.origin}/imaginify/art/${STATE.viewerItem.id}`;
+                
+                // Copy to clipboard fallback
+                const textArea = document.createElement("textarea");
+                textArea.value = shareableMockUrl;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                showToast("Shareable link copied to clipboard!", "fa-share-nodes");
+            }
+        }
+
+        // PROMPT ARCHITECT TOOL LOGIC
+        let helperActivePromptKeywords = [];
+        
+        function appendHelperKeyword(word) {
+            helperActivePromptKeywords.push(word);
+            document.getElementById('helper-prompt-output').value = helperActivePromptKeywords.join(', ');
+            showToast(`Added term: ${word}`, "fa-plus");
+        }
+
+        function clearHelperPrompt() {
+            helperActivePromptKeywords = [];
+            document.getElementById('helper-prompt-output').value = "";
+        }
+
+        function copyHelperPrompt() {
+            const txt = document.getElementById('helper-prompt-output').value;
+            if (txt) {
+                const textArea = document.createElement("textarea");
+                textArea.value = txt;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showToast("Prompt copied!", "fa-copy");
+            }
+        }
+
+        function applyHelperToStudio() {
+            const txt = document.getElementById('helper-prompt-output').value;
+            if (txt) {
+                document.getElementById('studio-prompt').value = txt;
+                switchTab('studio');
+                showToast("Prompt transferred to Creative Studio!", "fa-circle-arrow-right");
+            }
+        }
+
+        // Toast Messages Utility system
+        function showToast(message, iconClass = "fa-circle-check", isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            toastIcon.className = `fa-solid ${iconClass} ${isError ? 'text-rose-500' : 'text-brand-500'} text-sm`;
+
+            // Display
+            toast.classList.remove('translate-y-10', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0', 'pointer-events-none');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
